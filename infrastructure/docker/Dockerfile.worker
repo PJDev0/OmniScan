@@ -1,0 +1,26 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install system dependencies + Docker CLI for sandbox
+RUN apt-get update && apt-get install -y \
+    libmagic1 \
+    libyara-dev \
+    yara \
+    gcc \
+    python3-dev \
+    docker.io \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Python dependencies
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy application
+COPY backend/ ./backend/
+
+# Create directories
+RUN mkdir -p /app/samples /app/rules /app/logs
+
+# Run Celery worker
+CMD ["celery", "-A", "backend.core.tasks", "worker", "--loglevel=info", "--concurrency=4", "-Q", "celery,scan"]
